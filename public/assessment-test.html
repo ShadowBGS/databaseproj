@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Career Assessment Test - Career Guidance System</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <style>
+        .assessment-container {
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 20px;
+        }
+        .question-card {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: var(--card-shadow);
+        }
+        .question-number {
+            color: var(--primary-color);
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+        .question-text {
+            font-size: 18px;
+            margin-bottom: 20px;
+            color: var(--dark-text);
+        }
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .option-btn {
+            padding: 15px 20px;
+            border: 2px solid var(--border-color);
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: left;
+            font-size: 15px;
+        }
+        .option-btn:hover {
+            border-color: var(--primary-color);
+            background-color: var(--light-bg);
+        }
+        .option-btn.selected {
+            border-color: var(--primary-color);
+            background-color: var(--primary-color);
+            color: white;
+        }
+        .progress-bar {
+            background: var(--border-color);
+            height: 8px;
+            border-radius: 4px;
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            background: var(--primary-color);
+            height: 100%;
+            transition: width 0.3s ease;
+        }
+        .nav-buttons {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 30px;
+        }
+        .results-container {
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: var(--card-shadow);
+        }
+        .score-display {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        .score-circle {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+            font-weight: bold;
+            margin: 0 auto 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="assessment-container">
+        <div class="topbar" style="margin-bottom: 30px;">
+            <h1>🎯 Career Assessment Test</h1>
+            <button class="btn btn-secondary btn-sm" onclick="window.location.href='/student-dashboard.html'">
+                Back to Dashboard
+            </button>
+        </div>
+
+        <!-- Assessment Form -->
+        <div id="assessmentForm" style="display: block;">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            </div>
+
+            <div id="questionsContainer"></div>
+
+            <div class="nav-buttons">
+                <button class="btn btn-secondary" id="prevBtn" onclick="previousQuestion()" style="display: none;">
+                    Previous
+                </button>
+                <button class="btn btn-primary" id="nextBtn" onclick="nextQuestion()">
+                    Next
+                </button>
+                <button class="btn btn-success" id="submitBtn" onclick="submitAssessment()" style="display: none;">
+                    Submit Assessment
+                </button>
+            </div>
+        </div>
+
+        <!-- Results -->
+        <div id="resultsContainer" style="display: none;">
+            <div class="results-container">
+                <div class="score-display">
+                    <h2>Your Assessment Score</h2>
+                    <div class="score-circle">
+                        <span id="finalScore">0</span>
+                    </div>
+                    <p id="scorePercentage"></p>
+                </div>
+
+                <div id="recommendationsSection">
+                    <h3 class="card-title">Recommended Career Paths</h3>
+                    <div id="careerRecommendations"></div>
+                </div>
+
+                <div class="text-center mt-20">
+                    <button class="btn btn-primary" onclick="window.location.href='/student-dashboard.html'">
+                        View Full Dashboard
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/app.js"></script>
+    <script>
+        Auth.checkAuth();
+
+        const user = Auth.getUser();
+        if (user.Role !== 'Student') {
+            window.location.href = '/';
+        }
+
+        // Assessment Questions
+        const questions = [
+            {
+                question: "Which area interests you the most?",
+                options: [
+                    { text: "Technology and Programming", scores: { tech: 10, data: 8, engineering: 5 } },
+                    { text: "Science and Research", scores: { science: 10, data: 6, tech: 4 } },
+                    { text: "Business and Management", scores: { business: 10, hr: 8 } },
+                    { text: "Design and Construction", scores: { engineering: 10, tech: 5 } }
+                ]
+            },
+            {
+                question: "What type of work environment do you prefer?",
+                options: [
+                    { text: "Office with computers", scores: { tech: 10, data: 10, business: 5 } },
+                    { text: "Laboratory or field work", scores: { science: 10, engineering: 7 } },
+                    { text: "Working with people and teams", scores: { hr: 10, business: 8 } },
+                    { text: "Outdoor construction sites", scores: { engineering: 10 } }
+                ]
+            },
+            {
+                question: "Which skill do you excel at?",
+                options: [
+                    { text: "Problem-solving and logic", scores: { tech: 10, data: 8, engineering: 7 } },
+                    { text: "Analysis and research", scores: { data: 10, science: 10 } },
+                    { text: "Communication and leadership", scores: { hr: 10, business: 9 } },
+                    { text: "Mathematics and calculations", scores: { engineering: 10, data: 8, tech: 6 } }
+                ]
+            },
+            {
+                question: "What motivates you most in a career?",
+                options: [
+                    { text: "Creating innovative solutions", scores: { tech: 10, engineering: 8 } },
+                    { text: "Discovering new insights", scores: { data: 10, science: 10 } },
+                    { text: "Helping people grow", scores: { hr: 10, business: 7 } },
+                    { text: "Building tangible projects", scores: { engineering: 10, tech: 6 } }
+                ]
+            },
+            {
+                question: "Which subject did you enjoy most in school?",
+                options: [
+                    { text: "Computer Science / ICT", scores: { tech: 10, data: 7 } },
+                    { text: "Biology / Chemistry", scores: { science: 10 } },
+                    { text: "Business Studies / Economics", scores: { business: 10, hr: 8 } },
+                    { text: "Mathematics / Physics", scores: { engineering: 10, data: 8, tech: 6 } }
+                ]
+            },
+            {
+                question: "What do you see yourself doing in 5 years?",
+                options: [
+                    { text: "Developing software/applications", scores: { tech: 10, data: 5 } },
+                    { text: "Analyzing data and making predictions", scores: { data: 10, tech: 6 } },
+                    { text: "Managing teams and projects", scores: { hr: 10, business: 10 } },
+                    { text: "Designing and building infrastructure", scores: { engineering: 10 } }
+                ]
+            },
+            {
+                question: "Which tools/technologies interest you?",
+                options: [
+                    { text: "Programming languages (Python, Java)", scores: { tech: 10, data: 8 } },
+                    { text: "Data analysis tools (Excel, SQL)", scores: { data: 10, business: 6 } },
+                    { text: "Design software (AutoCAD, Revit)", scores: { engineering: 10 } },
+                    { text: "Laboratory equipment", scores: { science: 10 } }
+                ]
+            },
+            {
+                question: "How do you prefer to learn new things?",
+                options: [
+                    { text: "Hands-on practice and experimentation", scores: { tech: 9, engineering: 8, science: 7 } },
+                    { text: "Reading and analyzing information", scores: { data: 10, science: 9, business: 7 } },
+                    { text: "Group discussions and collaboration", scores: { hr: 10, business: 9 } },
+                    { text: "Visual demonstrations and examples", scores: { engineering: 9, tech: 7 } }
+                ]
+            },
+            {
+                question: "What type of projects excite you?",
+                options: [
+                    { text: "Building apps or websites", scores: { tech: 10, data: 5 } },
+                    { text: "Conducting research studies", scores: { science: 10, data: 8 } },
+                    { text: "Organizing events or managing people", scores: { hr: 10, business: 9 } },
+                    { text: "Designing buildings or structures", scores: { engineering: 10 } }
+                ]
+            },
+            {
+                question: "Which career outcome is most important to you?",
+                options: [
+                    { text: "Innovation and creativity", scores: { tech: 10, engineering: 8 } },
+                    { text: "Knowledge and discovery", scores: { science: 10, data: 9 } },
+                    { text: "Impact on people and society", scores: { hr: 10, business: 8 } },
+                    { text: "Creating lasting structures", scores: { engineering: 10 } }
+                ]
+            }
+        ];
+
+        let currentQuestion = 0;
+        let answers = [];
+        let totalScores = {
+            tech: 0,      // Software Developer
+            data: 0,      // Data Analyst
+            engineering: 0, // Civil Engineer
+            science: 0,   // Pharmacologist
+            hr: 0,        // HR Manager
+            business: 0   // Business roles
+        };
+
+        // Initialize assessment
+        function initAssessment() {
+            displayQuestion(currentQuestion);
+            updateProgress();
+        }
+
+        // Display current question
+        function displayQuestion(index) {
+            const container = document.getElementById('questionsContainer');
+            const question = questions[index];
+
+            container.innerHTML = `
+                <div class="question-card">
+                    <div class="question-number">Question ${index + 1} of ${questions.length}</div>
+                    <div class="question-text">${question.question}</div>
+                    <div class="options">
+                        ${question.options.map((option, i) => `
+                            <button class="option-btn" onclick="selectOption(${i})" data-option="${i}">
+                                ${option.text}
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+
+            // Restore previous answer if exists
+            if (answers[index] !== undefined) {
+                const buttons = container.querySelectorAll('.option-btn');
+                buttons[answers[index]].classList.add('selected');
+            }
+
+            // Update button visibility
+            document.getElementById('prevBtn').style.display = index > 0 ? 'block' : 'none';
+            document.getElementById('nextBtn').style.display = index < questions.length - 1 ? 'block' : 'none';
+            document.getElementById('submitBtn').style.display = index === questions.length - 1 ? 'block' : 'none';
+        }
+
+        // Select an option
+        function selectOption(optionIndex) {
+            const buttons = document.querySelectorAll('.option-btn');
+            buttons.forEach(btn => btn.classList.remove('selected'));
+            buttons[optionIndex].classList.add('selected');
+            
+            answers[currentQuestion] = optionIndex;
+        }
+
+        // Next question
+        function nextQuestion() {
+            if (answers[currentQuestion] === undefined) {
+                showAlert('Please select an answer before proceeding', 'error');
+                return;
+            }
+
+            currentQuestion++;
+            displayQuestion(currentQuestion);
+            updateProgress();
+        }
+
+        // Previous question
+        function previousQuestion() {
+            currentQuestion--;
+            displayQuestion(currentQuestion);
+            updateProgress();
+        }
+
+        // Update progress bar
+        function updateProgress() {
+            const progress = ((currentQuestion + 1) / questions.length) * 100;
+            document.getElementById('progressBar').style.width = progress + '%';
+        }
+
+        // Calculate scores
+        function calculateScores() {
+            totalScores = { tech: 0, data: 0, engineering: 0, science: 0, hr: 0, business: 0 };
+
+            answers.forEach((answerIndex, questionIndex) => {
+                const question = questions[questionIndex];
+                const selectedOption = question.options[answerIndex];
+                
+                Object.keys(selectedOption.scores).forEach(category => {
+                    totalScores[category] += selectedOption.scores[category];
+                });
+            });
+
+            return totalScores;
+        }
+
+        // Map scores to career IDs
+        function mapScoresToCareers(scores) {
+            const careerMapping = [
+                { category: 'tech', careerID: 1, name: 'Software Developer' },
+                { category: 'data', careerID: 2, name: 'Data Analyst' },
+                { category: 'engineering', careerID: 3, name: 'Civil Engineer' },
+                { category: 'science', careerID: 4, name: 'Pharmacologist' },
+                { category: 'hr', careerID: 5, name: 'Human Resource Manager' }
+            ];
+
+            return careerMapping
+                .map(career => ({
+                    careerID: career.careerID,
+                    name: career.name,
+                    score: scores[career.category] || 0
+                }))
+                .sort((a, b) => b.score - a.score)
+                .slice(0, 3); // Top 3 recommendations
+        }
+
+        // Submit assessment
+        async function submitAssessment() {
+            if (answers[currentQuestion] === undefined) {
+                showAlert('Please answer the current question', 'error');
+                return;
+            }
+
+            if (answers.length !== questions.length) {
+                showAlert('Please answer all questions', 'error');
+                return;
+            }
+
+            try {
+                const scores = calculateScores();
+                const totalScore = Math.round(
+                    (Object.values(scores).reduce((a, b) => a + b, 0) / (questions.length * 10)) * 100
+                );
+
+                const recommendations = mapScoresToCareers(scores);
+
+                // Submit to backend
+                const response = await apiRequest('/students/submit-assessment', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        score: totalScore,
+                        resultSummary: generateResultSummary(recommendations),
+                        assessmentType: 'Career Interest Assessment',
+                        recommendations: recommendations
+                    })
+                });
+
+                if (response.success) {
+                    displayResults(totalScore, recommendations);
+                }
+
+            } catch (error) {
+                showAlert(error.message, 'error');
+            }
+        }
+
+        // Generate result summary
+        function generateResultSummary(recommendations) {
+            const topCareer = recommendations[0];
+            if (topCareer.score >= 80) {
+                return `Strong alignment with ${topCareer.name}`;
+            } else if (topCareer.score >= 60) {
+                return `Good potential in ${topCareer.name}`;
+            } else {
+                return `Moderate interest in ${topCareer.name}`;
+            }
+        }
+
+        // Display results
+        function displayResults(score, recommendations) {
+            document.getElementById('assessmentForm').style.display = 'none';
+            document.getElementById('resultsContainer').style.display = 'block';
+
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('scorePercentage').textContent = `${score}% Match Score`;
+
+            const recsContainer = document.getElementById('careerRecommendations');
+            recsContainer.innerHTML = recommendations.map((rec, index) => `
+                <div class="card" style="margin-bottom: 15px;">
+                    <h4>${index + 1}. ${rec.name}</h4>
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <div style="flex: 1; background: var(--border-color); height: 10px; border-radius: 5px; overflow: hidden;">
+                            <div style="width: ${rec.score}%; height: 100%; background: var(--success-color);"></div>
+                        </div>
+                        <span class="badge badge-primary">${rec.score}%</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Initialize
+        initAssessment();
+    </script>
+</body>
+</html>

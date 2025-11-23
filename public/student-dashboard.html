@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard - Career Guidance System</title>
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+    <div class="dashboard-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>🎓 Student Panel</h2>
+                <p id="studentName">Loading...</p>
+            </div>
+            <ul class="sidebar-menu">
+                <li><a href="#dashboard" class="active" onclick="showSection('dashboard')">📊 Dashboard</a></li>
+                <li><a href="/assessment-test.html">🎯 Take Assessment Test</a></li>
+                <li><a href="#assessments" onclick="showSection('assessments')">📝 My Assessments</a></li>
+                <li><a href="#recommendations" onclick="showSection('recommendations')">💡 Career Recommendations</a></li>
+                <li><a href="#sessions" onclick="showSection('sessions')">📅 Counseling Sessions</a></li>
+                <li><a href="#book-session" onclick="showSection('book-session')">📅 Book Session</a></li>
+                <li><a href="#opportunities" onclick="showSection('opportunities')">💼 Opportunities</a></li>
+            </ul>
+        </aside>
+
+        <main class="main-content">
+            <div class="topbar">
+                <h1 id="sectionTitle">Dashboard</h1>
+                <div class="user-info">
+                    <span class="user-name" id="topbarUserName"></span>
+                    <button class="logout-btn" onclick="Auth.logout()">Logout</button>
+                </div>
+            </div>
+
+            <!-- Dashboard Section -->
+            <div id="section-dashboard" class="content-section">
+                <div class="cards-grid">
+                    <div class="card stat-card">
+                        <div class="stat-info">
+                            <h3 id="assessmentCount">0</h3>
+                            <p>Assessments Taken</p>
+                        </div>
+                        <div class="stat-icon">📝</div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-info">
+                            <h3 id="recommendationCount">0</h3>
+                            <p>Career Recommendations</p>
+                        </div>
+                        <div class="stat-icon">💡</div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-info">
+                            <h3 id="sessionCount">0</h3>
+                            <p>Counseling Sessions</p>
+                        </div>
+                        <div class="stat-icon">📅</div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-info">
+                            <h3 id="opportunityCount">0</h3>
+                            <p>Matching Opportunities</p>
+                        </div>
+                        <div class="stat-icon">💼</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2 class="card-title">Profile Information</h2>
+                    <div id="profileInfo"></div>
+                </div>
+            </div>
+
+            <!-- Assessments Section -->
+            <div id="section-assessments" class="content-section hidden">
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Assessment Type</th>
+                                <th>Score</th>
+                                <th>Max Score</th>
+                                <th>Result Summary</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody id="assessmentsTable"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Recommendations Section -->
+            <div id="section-recommendations" class="content-section hidden">
+                <div id="recommendationsGrid" class="cards-grid"></div>
+            </div>
+
+            <!-- Sessions Section -->
+            <div id="section-sessions" class="content-section hidden">
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date & Time</th>
+                                <th>Counselor</th>
+                                <th>Specialty</th>
+                                <th>Status</th>
+                                <th>Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sessionsTable"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Opportunities Section -->
+            <div id="section-opportunities" class="content-section hidden">
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Company</th>
+                                <th>Position</th>
+                                <th>Career Path</th>
+                                <th>Deadline</th>
+                                <th>Match Score</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="opportunitiesTable"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Book Session Section -->
+            <div id="section-book-session" class="content-section hidden">
+                <div class="card">
+                    <h2 class="card-title">Book Counseling Session</h2>
+                    <form id="bookSessionForm">
+                        <div class="form-group">
+                            <label for="counselorSelect">Select Counselor</label>
+                            <select id="counselorSelect" required>
+                                <option value="">Choose a counselor...</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="sessionDate">Preferred Date</label>
+                            <input type="date" id="sessionDate" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="sessionTime">Preferred Time</label>
+                            <input type="time" id="sessionTime" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="sessionNotes">Additional Notes (Optional)</label>
+                            <textarea id="sessionNotes" rows="4" placeholder="Tell us what you'd like to discuss..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Book Session</button>
+                    </form>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="/js/app.js"></script>
+    <script>
+        Auth.checkAuth();
+
+        const user = Auth.getUser();
+        if (user.Role !== 'Student') {
+            window.location.href = '/';
+        }
+
+        // Show section
+        function showSection(section) {
+            document.querySelectorAll('.content-section').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`section-${section}`).classList.remove('hidden');
+            
+            document.querySelectorAll('.sidebar-menu a').forEach(el => el.classList.remove('active'));
+            event.target.classList.add('active');
+
+            const titles = {
+                dashboard: 'Dashboard',
+                assessments: 'My Assessments',
+                recommendations: 'Career Recommendations',
+                sessions: 'Counseling Sessions',
+                'book-session': 'Book Counseling Session',
+                opportunities: 'Job & Internship Opportunities'
+            };
+            document.getElementById('sectionTitle').textContent = titles[section];
+
+            loadSectionData(section);
+        }
+
+        // Load data for each section
+        async function loadSectionData(section) {
+            try {
+                switch(section) {
+                    case 'dashboard':
+                        await loadDashboard();
+                        break;
+                    case 'assessments':
+                        await loadAssessments();
+                        break;
+                    case 'recommendations':
+                        await loadRecommendations();
+                        break;
+                    case 'sessions':
+                        await loadSessions();
+                        break;
+                    case 'book-session':
+                        await loadBookingForm();
+                        break;
+                    case 'opportunities':
+                        await loadOpportunities();
+                        break;
+                }
+            } catch (error) {
+                showAlert(error.message, 'error');
+            }
+        }
+
+        // Load Dashboard
+        async function loadDashboard() {
+            const [profile, assessments, recommendations, sessions, opportunities] = await Promise.all([
+                apiRequest('/students/profile'),
+                apiRequest('/students/assessments'),
+                apiRequest('/students/recommendations'),
+                apiRequest('/students/sessions'),
+                apiRequest('/students/opportunities')
+            ]);
+
+            // Update profile
+            document.getElementById('studentName').textContent = profile.data.FullName;
+            document.getElementById('topbarUserName').textContent = profile.data.FullName;
+
+            document.getElementById('profileInfo').innerHTML = `
+                <div class="profile-item">
+                    <div class="profile-label">Matric Number:</div>
+                    <div class="profile-value">${profile.data.MatricNumber}</div>
+                </div>
+                <div class="profile-item">
+                    <div class="profile-label">Department:</div>
+                    <div class="profile-value">${profile.data.Department}</div>
+                </div>
+                <div class="profile-item">
+                    <div class="profile-label">Email:</div>
+                    <div class="profile-value">${profile.data.Email}</div>
+                </div>
+                <div class="profile-item">
+                    <div class="profile-label">Phone:</div>
+                    <div class="profile-value">${profile.data.Phone || 'N/A'}</div>
+                </div>
+                <div class="profile-item">
+                    <div class="profile-label">Career Interests:</div>
+                    <div class="profile-value">${profile.data.CareerInterests || 'Not specified'}</div>
+                </div>
+            `;
+
+            // Update stats
+            document.getElementById('assessmentCount').textContent = assessments.data.length;
+            document.getElementById('recommendationCount').textContent = recommendations.data.length;
+            document.getElementById('sessionCount').textContent = sessions.data.length;
+            document.getElementById('opportunityCount').textContent = opportunities.data.length;
+        }
+
+        // Load Assessments
+        async function loadAssessments() {
+            const response = await apiRequest('/students/assessments');
+            const tbody = document.getElementById('assessmentsTable');
+
+            if (response.data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center">No assessments taken yet</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = response.data.map(assessment => `
+                <tr>
+                    <td>${assessment.AssessmentType || 'General'}</td>
+                    <td>${assessment.Score}</td>
+                    <td>${assessment.MaxScore}</td>
+                    <td>${assessment.ResultSummary}</td>
+                    <td>${formatDate(assessment.AssessmentDate)}</td>
+                </tr>
+            `).join('');
+        }
+
+        // Load Recommendations
+        async function loadRecommendations() {
+            const response = await apiRequest('/students/recommendations');
+            const grid = document.getElementById('recommendationsGrid');
+
+            if (response.data.length === 0) {
+                showEmptyState(grid, 'No career recommendations yet. Complete an assessment first.');
+                return;
+            }
+
+            grid.innerHTML = response.data.map(rec => `
+                <div class="card">
+                    <h3 class="card-title">${rec.CareerName}</h3>
+                    <p><strong>Match Score:</strong> ${rec.ConfidenceScore}%</p>
+                    <p><strong>Description:</strong> ${rec.Description}</p>
+                    <p><strong>Required Skills:</strong> ${rec.RequiredSkills}</p>
+                    <p><strong>Assessment Score:</strong> ${rec.AssessmentScore}/100</p>
+                </div>
+            `).join('');
+        }
+
+        // Load Sessions
+        async function loadSessions() {
+            const response = await apiRequest('/students/sessions');
+            const tbody = document.getElementById('sessionsTable');
+
+            if (response.data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center">No counseling sessions scheduled</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = response.data.map(session => `
+                <tr>
+                    <td>${formatDate(session.SessionDate)}</td>
+                    <td>${session.CounselorName}</td>
+                    <td>${session.CounselorSpecialty}</td>
+                    <td>${getStatusBadge(session.Status)}</td>
+                    <td>${session.Notes || 'No notes yet'}</td>
+                </tr>
+            `).join('');
+        }
+
+        // Load Opportunities
+        async function loadOpportunities() {
+            const response = await apiRequest('/students/opportunities');
+            const tbody = document.getElementById('opportunitiesTable');
+
+            if (response.data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center">No matching opportunities available</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = response.data.map(opp => `
+                <tr>
+                    <td>${opp.CompanyName}</td>
+                    <td>${opp.Position}</td>
+                    <td>${opp.CareerName}</td>
+                    <td>${new Date(opp.Deadline).toLocaleDateString()}</td>
+                    <td><span class="badge badge-primary">${opp.ConfidenceScore}%</span></td>
+                    <td>${getStatusBadge(opp.ApplicationStatus)}</td>
+                    <td>
+                        ${opp.ApplicationStatus === 'Not Applied' ? 
+                            `<button class="btn btn-success btn-sm" onclick="applyForOpportunity(${opp.OpportunityID})">Apply</button>` :
+                            '<span class="badge badge-info">Applied</span>'
+                        }
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // Apply for opportunity
+        async function applyForOpportunity(opportunityId) {
+            try {
+                const notes = prompt('Enter any additional notes (optional):');
+                
+                const response = await apiRequest('/students/apply', {
+                    method: 'POST',
+                    body: JSON.stringify({ opportunityId, notes })
+                });
+
+                showAlert(response.message, 'success');
+                await loadOpportunities();
+            } catch (error) {
+                showAlert(error.message, 'error');
+            }
+        }
+
+        // Load booking form
+        async function loadBookingForm() {
+            try {
+                // Load available counselors
+                const response = await apiRequest('/counselors/list');
+                const select = document.getElementById('counselorSelect');
+                
+                select.innerHTML = '<option value="">Choose a counselor...</option>' +
+                    response.data.map(counselor => `
+                        <option value="${counselor.CounselorID}">
+                            ${counselor.Name} - ${counselor.Specialty}
+                        </option>
+                    `).join('');
+
+                // Set minimum date to today
+                const today = new Date().toISOString().split('T')[0];
+                document.getElementById('sessionDate').setAttribute('min', today);
+            } catch (error) {
+                showAlert(error.message, 'error');
+            }
+        }
+
+        // Handle booking form submission
+        document.getElementById('bookSessionForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const counselorId = document.getElementById('counselorSelect').value;
+            const date = document.getElementById('sessionDate').value;
+            const time = document.getElementById('sessionTime').value;
+            const notes = document.getElementById('sessionNotes').value;
+
+            const sessionDateTime = `${date} ${time}:00`;
+
+            try {
+                const response = await apiRequest('/students/book-session', {
+                    method: 'POST',
+                    body: JSON.stringify({ counselorId, sessionDateTime, notes })
+                });
+
+                showAlert(response.message, 'success');
+                document.getElementById('bookSessionForm').reset();
+                
+                // Redirect to sessions after 2 seconds
+                setTimeout(() => {
+                    showSection('sessions');
+                }, 2000);
+            } catch (error) {
+                showAlert(error.message, 'error');
+            }
+        });
+
+        // Initial load
+        loadDashboard();
+    </script>
+</body>
+</html>

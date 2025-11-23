@@ -1,0 +1,9 @@
+node_modules/
+.env
+*.log
+.DS_Store
+docs/
+.env.exampel
+sql/
+COMPLIANCE_REPORT.md
+README.md

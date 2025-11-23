@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Counselor Dashboard - Career Guidance System</title>
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+    <div class="dashboard-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>👨‍🏫 Counselor Panel</h2>
+                <p id="counselorName">Loading...</p>
+            </div>
+            <ul class="sidebar-menu">
+                <li><a href="#dashboard" class="active" onclick="showSection('dashboard')">📊 Dashboard</a></li>
+                <li><a href="#upcoming" onclick="showSection('upcoming')">📅 Upcoming Sessions</a></li>
+                <li><a href="#sessions" onclick="showSection('sessions')">📋 All Sessions</a></li>
+                <li><a href="#students" onclick="showSection('students')">👥 My Students</a></li>
+            </ul>
+        </aside>
+
+        <main class="main-content">
+            <div class="topbar">
+                <h1 id="sectionTitle">Dashboard</h1>
+                <div class="user-info">
+                    <span class="user-name" id="topbarUserName"></span>
+                    <button class="logout-btn" onclick="Auth.logout()">Logout</button>
+                </div>
+            </div>
+
+            <!-- Dashboard Section -->
+            <div id="section-dashboard" class="content-section">
+                <div class="cards-grid">
+                    <div class="card stat-card">
+                        <div class="stat-info">
+                            <h3 id="totalSessions">0</h3>
+                            <p>Total Sessions</p>
+                        </div>
+                        <div class="stat-icon">📋</div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-info">
+                            <h3 id="upcomingSessions">0</h3>
+                            <p>Upcoming Sessions</p>
+                        </div>
+                        <div class="stat-icon">📅</div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-info">
+                            <h3 id="completedSessions">0</h3>
+                            <p>Completed Sessions</p>
+                        </div>
+                        <div class="stat-icon">✅</div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-info">
+                            <h3 id="totalStudents">0</h3>
+                            <p>Students Counseled</p>
+                        </div>
+                        <div class="stat-icon">👥</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2 class="card-title">Profile Information</h2>
+                    <div id="profileInfo"></div>
+                </div>
+            </div>
+
+            <!-- Upcoming Sessions -->
+            <div id="section-upcoming" class="content-section hidden">
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date & Time</th>
+                                <th>Student Name</th>
+                                <th>Matric Number</th>
+                                <th>Department</th>
+                                <th>Contact</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="upcomingTable"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- All Sessions -->
+            <div id="section-sessions" class="content-section hidden">
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date & Time</th>
+                                <th>Student</th>
+                                <th>Department</th>
+                                <th>Assessment Score</th>
+                                <th>Status</th>
+                                <th>Notes</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sessionsTable"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Students List -->
+            <div id="section-students" class="content-section hidden">
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Matric Number</th>
+                                <th>Department</th>
+                                <th>Email</th>
+                                <th>Total Sessions</th>
+                                <th>Completed</th>
+                                <th>Last Session</th>
+                            </tr>
+                        </thead>
+                        <tbody id="studentsTable"></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal for updating session -->
+    <div id="sessionModal" class="modal" style="display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5);">
+        <div class="modal-content" style="background-color: white; margin: 10% auto; padding: 30px; border-radius: 12px; width: 80%; max-width: 500px;">
+            <h2>Update Session</h2>
+            <form id="updateSessionForm">
+                <input type="hidden" id="modalSessionId">
+                <div class="form-group">
+                    <label for="modalStatus">Status</label>
+                    <select id="modalStatus" class="form-control">
+                        <option value="Scheduled">Scheduled</option>
+                        <option value="Completed">Completed</option>
+                        <option value="Cancelled">Cancelled</option>
+                        <option value="Rescheduled">Rescheduled</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="modalNotes">Notes / Feedback</label>
+                    <textarea id="modalNotes" rows="5" placeholder="Enter session notes and feedback..."></textarea>
+                </div>
+                <div style="display: flex; gap: 10px; margin-top: 20px;">
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="/js/app.js"></script>
+    <script>
+        Auth.checkAuth();
+
+        const user = Auth.getUser();
+        if (user.Role !== 'Counselor') {
+            window.location.href = '/';
+        }
+
+        // Show section
+        function showSection(section) {
+            document.querySelectorAll('.content-section').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`section-${section}`).classList.remove('hidden');
+            
+            document.querySelectorAll('.sidebar-menu a').forEach(el => el.classList.remove('active'));
+            event.target.classList.add('active');
+
+            const titles = {
+                dashboard: 'Dashboard',
+                upcoming: 'Upcoming Sessions',
+                sessions: 'All Sessions',
+                students: 'My Students'
+            };
+            document.getElementById('sectionTitle').textContent = titles[section];
+
+            loadSectionData(section);
+        }
+
+        // Load data for each section
+        async function loadSectionData(section) {
+            try {
+                switch(section) {
+                    case 'dashboard':
+                        await loadDashboard();
+                        break;
+                    case 'upcoming':
+                        await loadUpcomingSessions();
+                        break;
+                    case 'sessions':
+                        await loadAllSessions();
+                        break;
+                    case 'students':
+                        await loadStudents();
+                        break;
+                }
+            } catch (error) {
+                showAlert(error.message, 'error');
+            }
+        }
+
+        // Load Dashboard
+        async function loadDashboard() {
+            const [profile, sessions, upcoming, students] = await Promise.all([
+                apiRequest('/counselors/profile'),
+                apiRequest('/counselors/sessions'),
+                apiRequest('/counselors/upcoming-sessions'),
+                apiRequest('/counselors/students')
+            ]);
+
+            // Update profile
+            document.getElementById('counselorName').textContent = profile.data.Name;
+            document.getElementById('topbarUserName').textContent = profile.data.Name;
+
+            document.getElementById('profileInfo').innerHTML = `
+                <p><strong>Name:</strong> ${profile.data.Name}</p>
+                <p><strong>Specialty:</strong> ${profile.data.Specialty}</p>
+                <p><strong>Email:</strong> ${profile.data.Email}</p>
+                <p><strong>Phone:</strong> ${profile.data.Phone || 'N/A'}</p>
+            `;
+
+            // Update stats
+            const completed = sessions.data.filter(s => s.Status === 'Completed').length;
+            document.getElementById('totalSessions').textContent = sessions.data.length;
+            document.getElementById('upcomingSessions').textContent = upcoming.data.length;
+            document.getElementById('completedSessions').textContent = completed;
+            document.getElementById('totalStudents').textContent = students.data.length;
+        }
+
+        // Load Upcoming Sessions
+        async function loadUpcomingSessions() {
+            const response = await apiRequest('/counselors/upcoming-sessions');
+            const tbody = document.getElementById('upcomingTable');
+
+            if (response.data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center">No upcoming sessions</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = response.data.map(session => `
+                <tr>
+                    <td>${formatDate(session.SessionDate)}</td>
+                    <td>${session.StudentName}</td>
+                    <td>${session.MatricNumber}</td>
+                    <td>${session.Department}</td>
+                    <td>
+                        ${session.Email}<br>
+                        <small>${session.Phone}</small>
+                    </td>
+                    <td>${getStatusBadge(session.Status)}</td>
+                    <td>
+                        <button class="btn btn-primary btn-sm" onclick="openUpdateModal(${session.SessionID}, '${session.Status}', '${(session.Notes || '').replace(/'/g, "\\'")}')">
+                            Update
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // Load All Sessions
+        async function loadAllSessions() {
+            const response = await apiRequest('/counselors/sessions');
+            const tbody = document.getElementById('sessionsTable');
+
+            if (response.data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center">No sessions found</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = response.data.map(session => `
+                <tr>
+                    <td>${formatDate(session.SessionDate)}</td>
+                    <td>${session.StudentName}</td>
+                    <td>${session.Department}</td>
+                    <td>${session.LatestAssessmentScore || 'N/A'}</td>
+                    <td>${getStatusBadge(session.Status)}</td>
+                    <td>${session.Notes || 'No notes'}</td>
+                    <td>
+                        <button class="btn btn-primary btn-sm" onclick="openUpdateModal(${session.SessionID}, '${session.Status}', '${(session.Notes || '').replace(/'/g, "\\'")}')">
+                            Edit
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // Load Students
+        async function loadStudents() {
+            const response = await apiRequest('/counselors/students');
+            const tbody = document.getElementById('studentsTable');
+
+            if (response.data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center">No students counseled yet</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = response.data.map(student => `
+                <tr>
+                    <td>${student.FullName}</td>
+                    <td>${student.MatricNumber}</td>
+                    <td>${student.Department}</td>
+                    <td>${student.Email}</td>
+                    <td>${student.TotalSessions}</td>
+                    <td>${student.CompletedSessions}</td>
+                    <td>${student.LastSessionDate ? formatDate(student.LastSessionDate) : 'N/A'}</td>
+                </tr>
+            `).join('');
+        }
+
+        // Open update modal
+        function openUpdateModal(sessionId, status, notes) {
+            document.getElementById('modalSessionId').value = sessionId;
+            document.getElementById('modalStatus').value = status;
+            document.getElementById('modalNotes').value = notes;
+            document.getElementById('sessionModal').style.display = 'block';
+        }
+
+        // Close modal
+        function closeModal() {
+            document.getElementById('sessionModal').style.display = 'none';
+        }
+
+        // Update session
+        document.getElementById('updateSessionForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const sessionId = document.getElementById('modalSessionId').value;
+            const status = document.getElementById('modalStatus').value;
+            const notes = document.getElementById('modalNotes').value;
+
+            try {
+                await apiRequest(`/counselors/sessions/${sessionId}`, {
+                    method: 'PUT',
+                    body: JSON.stringify({ status, notes })
+                });
+
+                showAlert('Session updated successfully', 'success');
+                closeModal();
+                
+                // Reload current section
+                const activeSection = document.querySelector('.sidebar-menu a.active').getAttribute('href').substring(1);
+                await loadSectionData(activeSection);
+            } catch (error) {
+                showAlert(error.message, 'error');
+            }
+        });
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('sessionModal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        }
+
+        // Initial load
+        loadDashboard();
+    </script>
+</body>
+</html>
